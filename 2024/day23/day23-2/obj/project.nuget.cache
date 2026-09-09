@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "kKx4dqyx0Ck=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\marco\\OneDrive\\source\\advent\\2025\\day23\\day23-2\\day23.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\marco\\.nuget\\packages\\mathnet.numerics\\5.0.0\\mathnet.numerics.5.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}

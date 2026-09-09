@@ -1,0 +1,14 @@
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.AssemblyInfoInputs.cache
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.AssemblyInfo.cs
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.csproj.CoreCompileInputs.cache
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\bin\Debug\net8.0\day24-1.exe
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\bin\Debug\net8.0\day24-1.deps.json
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\bin\Debug\net8.0\day24-1.runtimeconfig.json
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\bin\Debug\net8.0\day24-1.dll
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\bin\Debug\net8.0\day24-1.pdb
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.dll
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\refint\day24-1.dll
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.pdb
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\day24-1.genruntimeconfig.cache
+C:\Users\marco\OneDrive\source\advent\2025\day24\day24-1\obj\Debug\net8.0\ref\day24-1.dll

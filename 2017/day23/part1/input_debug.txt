@@ -1,0 +1,46 @@
+start:
+	set b 67
+	set c b --> c = 67
+	jnz a alternativeinit // = true for part 2, false for part 1. Part one only checks for the prime value of 67
+	jnz 1 init_d_e_f
+alternativeinit:
+	mul b 100  b --> 6700
+	sub b -100000 --> 106700 --> set the under limit to scan for
+	set c b
+	sub c -17000 --> c = 123700 --> set the upper limit to scan for
+init_d_e_f:
+	set f 1		--> initialize f --> prime until proven otherwise
+	set d 2		--> start counting from 2 --> will loop until b
+loop_reset_e:
+	set e 2		--> start counting from 2 --> will loop until b
+loop:
+	set g d
+	mul g e
+	sub g b 	--> g = d*e - b --> if  b is a product of d and e, then g is zero
+	jnz g next
+	set f 0         --> f act like a flag to remember that d * e == b --> prevents increase of h --> f implies that b = prime!
+next:
+	sub e -1	--> e = increased by 1
+	set g e
+	sub g b         --> g = e - 106700
+	jnz g loop      --> loop until e == b
+	sub d -1        --> d = increased by one
+	set g d
+	sub g b		--> loop until d == c
+	jnz g loop_reset_e 		
+			--> when we come here, we've tested all product of all numbers between 2 and b
+			--> if b is prime, then f would remain 1
+	jnz f skip	// if b is prime, then skip
+	sub h -1 	// b = not prime(1), increase H
+skip:
+	set g b
+	sub g c
+	jnz g do	--> when we didn't reached the upper limit in c , then jump to next iteration
+	jnz 1 end	--> end when b == c
+do:
+	sub b -17	--> b is increased by 17 for next iteration
+	jnz 1 init_d_e_f --> restart check for prime.
+end:
+
+// This program checks for primes if the series
+106700 106717 106734 .... 123700 is prime

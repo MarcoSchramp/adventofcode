@@ -1,0 +1,23 @@
+2, bst (A)--> B = A % 8 --> B = eerste 3 bits uit A
+4, combo A
+1, bxl --> B xor 2 (flips middle bit)
+2, (literal 2)
+7, cdv --> C = A >> B 
+5, (combo B)
+4, bxc --> B = B ^ C 
+7, -- ignored
+1, bxl --> B = B ^ 3 (flips bits 1 & 2)
+3, (literal 3)
+5, out --> print B (
+5, (combo (B)
+0, adv --> A = A / 8 (= shift 3 bits!)
+3, (combo 3)
+3, jnz (0) // start over again!
+0 (literal 0)
+
+indien 
+
+2,4,1,2,7,5,4,7,1,3,5,5,0,3,3,0
+
+0 --> 1
+1 --> 0

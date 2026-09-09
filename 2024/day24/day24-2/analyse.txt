@@ -1,0 +1,85 @@
+Z(n) = (X(n) XOR Y(n)) XOR ( carry(N-1))
+Z(n) = X(n) XOR (Y(n) XOR ( carry(N-1)))
+Z(n) = Y(n) XOR (X(n) XOR ( carry(N-1)))
+carry(n) = XAndY(n-1) OR XorYAndCarry(n-1) 
+
+XAndY(n-1) = X(n-1) AND Y(n-1)
+XorYAndCarry = XXOrY(n-1) AND carry (n - 1)
+XXOrY(n-1) = X(n-1) XOR Y(n-1)
+
+2e laag
+
+y00 AND x00 --> wbd (carry n -1 !)
+
+x01 AND y01 -> ktq
+y01 XOR x01 -> hfr (XXorY)
+wbd AND hfr -> fhk (XorYAndCarry)
+wbd OR fhk -> mrk (carry(n))
+
+
+
+
+z11[qjj[y11 AND x11] XOR jdm[bng[trw[qwj[rhc[khp[y08 AND x08] OR jhv[fmv[qnk[scb[tfp[hht[x06 XOR y06] AND bfg[mbj[x05 AND y05] OR jwf[sck[x05 XOR y05] AND hrk[cqn[cwr[y04 XOR x04] AND www[gdm[nmb[y03 XOR x03] AND qkc[sfw[y02 AND x02] OR hwt[bfd[x02 XOR y02] AND mrk[ktq[x01 AND y01] OR fhk[wbd[y00 AND x00] AND hfr[y01 XOR x01]]]]]] OR wqk[x03 AND y03]]] OR qvr[x04 AND y04]]]]] OR qdd[x06 AND y06]] AND wkm[y07 XOR x07]] OR mbb[x07 AND y07]] AND sdc[y08 XOR x08]]] AND qhr[y09 XOR x09]] OR csw[x09 AND y09]] AND fvg[x10 XOR y10]] OR fsw[y10 AND x10]]]
+jdm = carry from x10+y10
+z11 <> sfm
+
+
+z12
+[
+    dnj
+    [
+        y12 XOR x12
+    ]
+    XOR 
+    sfm
+    [
+        ckv 
+        [
+            qjj
+            [
+                y11 AND x11
+            ]
+            AND
+            jdm
+            [
+                bng[trw[qwj[rhc[khp[y08 AND x08] OR jhv[fmv[qnk[scb[tfp[hht[x06 XOR y06] AND bfg[mbj[x05 AND y05] OR jwf[sck[x05 XOR y05] AND hrk[cqn[cwr[y04 XOR x04] AND www[gdm[nmb[y03 XOR x03] AND qkc[sfw[y02 AND x02] OR hwt[bfd[x02 XOR y02] AND mrk[ktq[x01 AND y01] OR fhk[wbd[y00 AND x00] AND hfr[y01 XOR x01]]]]]] OR wqk[x03 AND y03]]] OR qvr[x04 AND y04]]]]] OR qdd[x06 AND y06]] AND wkm[y07 XOR x07]] OR mbb[x07 AND y07]] AND sdc[y08 XOR x08]]] AND qhr[y09 XOR x09]] OR csw[x09 AND y09]] AND fvg[x10 XOR y10]] OR fsw[y10 AND x10]
+            ]
+        ]
+        OR 
+        gjc[
+            x11 XOR y11
+        ]
+    ]
+]
+
+
+// Dit is een hele lastige overgang. 
+
+jdm ------------------------+----+
+                            |    [XOR] ---> z11
+                         +--|----+
+x11 ---+--+              |  |
+       |  [XOR] ---gjc-----------------------+     
+y11 -+-|--+              |  |                +--+
+     | |                 |  +--+               [OR] ----sfm
+     | +--+              |    [AND] ---ckv------+
+     |    [AND] --- qjj -+-----+
+     +----+
+
+
+jdm ------------------------+----+
+                            |    [XOR] ---> z11
+                         +--|----+
+                         |  |
+                         |  +--+
+x11 ---+--+              |     [AND] --- ckv ---+
+       |  [XOR] ---gjc---+-----+                |
+y11 -+-|--+                                     |
+     | |                                        |
+     | |                                        |
+     | +--+                                    [OR] ---- sfm
+     |    [AND] --- qjj ------------------------+
+     +----+
+
+
+chr,ckv,dbn,qjj,sfm,vfs,z11,z18
