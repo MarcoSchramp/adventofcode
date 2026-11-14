@@ -1,0 +1,65 @@
+// The program determines the sum of the factors of the number in register A
+// The value in register 0 determines which value is put in Z  initially
+// The program loops with registers B and C through all values between 1 and A
+// Register IP is used as program counter
+#ip 5
+0	addi IP 16 IP init IP=0 --> IP->16 (next statement = 17) // Jumps to setup routines, sets up A 
+// More initialization --> D = 1
+1	seti 1 # D	D = 1
+// continue here from 15 --> B = 1
+2	seti 1 # B	B = 1
+// Continue here from 11
+
+// Calculate the product of B*D and check if this matches with A (result of check in C)
+3	mulr D B C	C =  D * B
+4	eqrr C A C	C = 1 (when A = D*B) or  C = 0 (when A != 1)
+
+// If A*B == D then skip next statement
+5	addr C IP IP	JMP 6 (next = 7) when A = 1 else jmp 5 (next 6 )
+6	addi IP 1 IP	skip next statement
+// D is a factor of A, therefore added to Z
+7	addr D Z Z	output set Z = D + Z
+// Normal flow continues here
+
+// Increment B
+8	addi B 1 B	B = B + 1
+
+// Loop to 3 when B < A
+9	gtrr B A C	C = B > A
+10	addr IP C IP	jrnz C 1, C
+11	seti 2 # IP  	JMP 2 (next = 3)
+
+// increment D
+12	addi D 1 D	D = D + 1
+
+// Loop to 2 when D < A
+13	gtrr D A C	C = D > A
+14	addr C IP IP	skip next statement 
+15	seti 1 # IP	JMP 1
+
+// Both D and B are > A, stop scanning and jump far past end of program
+16	mulr IP IP IP	16*16->256 --> jump past end!!
+
+// Start setup : calculate the number to factor
+17	addi A 2 A 	A= A+2   2
+18	mulr A A A	A =A*A   4
+19	mulr IP A A	A=A*19  76
+20	muli A 11 A	A=A*11  836
+21	addi C 7 C	C=C+7	C == 7
+22	mulr C IP C	C=C*22	C == 154
+23	addi C 8 C	C=C+8 	C == 162
+24	addr A C A	A=A+C	998
+
+// When Z = 1: calculate a large number that takes ages to
+// factor, therefore we must debug the program to see what it's doing
+25	addr IP Z IP	IP=25+Z (Z = 1)
+26	seti 0 # IP 	JMP 0 // skipped when Z=1 (but really to 1!)
+27	setr IP # C	C = 27
+28	mulr C IP C	C = 28 * C = 756
+29	addr IP C C	C = C + 29 = 785
+30	mulr IP C C	C = C * 30 = 23550
+31	muli C 14 C	C = C * 14 = 329700
+32	mulr C IP C	C = C * 32 = 10 550 400
+33	addr A C A	A = C + A = 10 551 398
+34	seti 0 # Z --> Output set to 0
+35	seti 0 # IP	JMP 0 (but really to 1!)

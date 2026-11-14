@@ -1,0 +1,54 @@
+
+// Reg A = input
+// Voor welke laagste waarde van A heeft het programma een einde
+// Renaming register references for readability
+// 0 --> A, 1 --> B etc. 4 --> IP
+#ip 4
+0	seti 123 # B	// B = 1111011
+
+// from 4 // This is the endless loop to test if binary operations are really binary
+1	bani B 456 B    	// Apply bitmask on B 111001000
+2	eqri B 72 B		// Compare B to 72	1001000  --> result in B (0 or 1)
+				// Initial value of B   1111011
+				(bit 7,8 cleared, but bit 6 & 3 set, rest doesn't matter
+3	addr B IP IP		// Skip statement when test succeeed
+4	seti 0 # IP		// Naar #1 indien B & 111001000 <> 1001000 (true for initial value, but you will get into an endless loop when 
+
+// here the real program starts
+5	seti 0 # B		// B = 0
+
+// From 30 (end-test failed!)
+6	bori B 0x10000 C 	// C = 0x10000
+7	seti 0x85236B # B 	// B =  1000 0101 0010 0011 0110 1011
+// From 25
+8	bani C 255 F		// F = C & 11111111 (lower 8 bits 
+9	addr B F B		// B = F + B = (C & 255) + B
+10	bani B 0xFFFFFF B	// B = only 24 bits (may remove overflow!)
+11	muli B 0x1016B B	// B = B * 1 0000 0001 0110 1011 
+12	bani B 0xFFFFFF B	// B = only 24 bits
+13	gtir 256 B F		// F --> 1 or 0 (B < 256 = B only lower 7 bits set)
+14	addr F IP IP		// Skip next when true (B has only lower 7 bits set) (effective --> jump to 28 = test for exit)
+15	addi IP 1 IP		// Skip next (B >= 256)
+16	seti 27 # IP		// Jump to 28 --> may exit when A == B
+
+// From 15 // B >= 256
+17	seti 0 # F		// F = 0
+
+// from 25 (loops F = 0, todat (F + 1) << 8 > C, daarna wordt C de nieuwe F (= groter dan hiervoor)
+18	addi F 1 D		// D = F+1
+19	muli D 256 D		// D = shiftleft 8 bits
+20	gtrr D C D		// D = D > C
+21	addr D IP IP		// Skip next when (D+1) << 8 > C (effective JMP 26)
+22	addi IP 1 IP		// Skip next when C >= 256
+23	seti 25 # IP		// JMP 26 , alleen hier komen we uit de lus
+24	addi F 1 F		// F = F + 1
+25	seti 17 # IP		// JMP 18
+
+// From 23 (21) F = (D+1) <<8 
+26	setr F # C		// C = F  (de basis waarop D uitgerekend wordt, zodat D > C)
+27	seti 7 # IP		// JMP 7
+
+// From 16 
+28	eqrr B A F		// F  = B == A
+29	addr F 4 IP		// Skip next when A == B --> Exit criterium
+30	seti 5 # IP		// Otherwise keep looping
