@@ -1,0 +1,194 @@
+Before find unassigned top top light
+Middle id = 513
+Before rotation Matrix = 
+[1 0]
+[0 1]
+Matrix = 
+[0 1]
+[-1 0]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [-16 7]
+Back position [4 27]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [13 -11]
+Back position [33 9]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [-11 16]
+Back position [9 36]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[0 1]
+[-1 0]
+Matrix = 
+[-1 0]
+[0 -1]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [7 16]
+Back position [27 36]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [-11 -13]
+Back position [9 7]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [16 11]
+Back position [36 31]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[-1 0]
+[0 -1]
+Matrix = 
+[0 -1]
+[1 0]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [16 -7]
+Back position [36 13]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [-13 11]
+Back position [7 31]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [11 -16]
+Back position [31 4]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[0 -1]
+[1 0]
+Matrix = 
+[1 0]
+[0 1]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [-7 -16]
+Back position [13 4]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [11 13]
+Back position [31 33]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [-16 -11]
+Back position [4 9]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[1 0]
+[0 -1]
+Matrix = 
+[0 1]
+[1 0]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [-16 -7]
+Back position [4 13]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [13 11]
+Back position [33 31]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [-11 -16]
+Back position [9 4]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[0 1]
+[1 0]
+Matrix = 
+[-1 0]
+[0 1]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [7 -16]
+Back position [27 4]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [-11 13]
+Back position [9 33]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [16 -11]
+Back position [36 9]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[-1 0]
+[0 1]
+Matrix = 
+[0 -1]
+[-1 0]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [16 7]
+Back position [36 27]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [-13 -11]
+Back position [7 9]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [11 16]
+Back position [31 36]
+Targetosition [56 35]
+Found         0
+Before rotation Matrix = 
+[0 -1]
+[-1 0]
+Matrix = 
+[1 0]
+[0 -1]
+From position [13 4]
+Norm position [-7 -16]
+Rot  position [-7 16]
+Back position [13 36]
+Targetosition [47 30]
+Found         0
+From position [31 33]
+Norm position [11 13]
+Rot  position [11 -13]
+Back position [31 7]
+Targetosition [29 59]
+Found         0
+From position [4 9]
+Norm position [-16 -11]
+Rot  position [-16 11]
+Back position [4 31]
+Targetosition [56 35]
+Found         0
