@@ -8,7 +8,15 @@
 #define PATHLENGTH_MAX	100
 
 
-char validchars[] = "F7LJ.#-|";
+#define EFF	'F'
+#define SEVEN	'7'
+#define ELL	'L'
+#define JEY	'J'
+#define DOT	'.'
+#define HASH	'#'
+#define HOR	'-'
+#define VERT	'|'
+char validchars[] = { EFF, SEVEN, ELL, JEY, DOT, HASH, HOR, VERT , 0 };
 
 char** map;
 size_t map_maxrows = 0;
@@ -40,11 +48,16 @@ struct chainlist;
 // List of paths that can be followed from end[0].pos to end[1].pos (and their corresponding chainlist)
 struct foundchainlist {
 	// Begin and endpoint of path
-	struct pos ends[2]; // end[0] is start, end[1] is end...
+	struct pos end; 
+
+	// Indicates if it's the start or endpoint. this is relevant for pipes that are one character 
+	// long, because there the position is the same
+	int endindex;
 
 	// For faster traversing this list
-	struct chainlist* chainlist[2];
+	struct chainlist* chainlist;
 	// All points in the path with the pipe-code needed for that path
+
 	struct {
 		struct pos pos;
 		char pipecode;
@@ -103,20 +116,33 @@ void readmap()
 		// Remove CR and NL
 		for (char *c = line; *c; c++)
 			if (*c == '\n' || *c == '\r') *c = 0;
-		if (line[strspn(line, validchars)] != 0) error ("Unexpected input on line %d\n", map_maxrows+1);
+		if (line[strspn(line, validchars)] != 0) error ("Unexpected input on line %zu\n", map_maxrows+1);
 		if (map_maxrows == 0) map_maxcols = strlen(line);
-		if (map_maxrows != 0 && map_maxcols != strlen(line)) error ("Map not rectangular on line \n", map_maxrows +1);
+		if (map_maxrows != 0 && map_maxcols != strlen(line)) error ("Map not rectangular on line %zu\n", map_maxrows +1);
 
 
 		// No need to allocate for terminating zero.
 
 		// Assigning memory of linebuffer map
+		if (map_maxrows == MAP_MAXROWS) error ("Input map has to many rows");
 		map[map_maxrows++] = line;
-		// Next readline() must allocate new read-buffer
+		// Next getline() must allocate new read-buffer
 		line =  NULL;
 		line_size = 0;
 		
 	}
+
+	// getline may allocate buffer, even when it didn't read anything
+	if (line) free(line);
+}
+
+size_t countdotsinmap()
+{
+	size_t counter = 0;
+	for (size_t row = 0; row < map_maxrows; row++)
+		for (size_t col = 0; col < map_maxcols; col++)
+			counter += mappos((struct pos) {row, col}) == DOT;
+	return counter;
 }
 
 #define BLOCK 0
@@ -124,117 +150,115 @@ void readmap()
 #define OPEN 2
 #define OPTIONS_MAX 3
 
-struct eval { int north, east, south, west; char out; char* options; } evals [OPTIONS_MAX * OPTIONS_MAX * OPTIONS_MAX * OPTIONS_MAX /* 81 */] = {
+struct eval { /*int north, east, south, west; */ char out; char* options; } evals [OPTIONS_MAX * OPTIONS_MAX * OPTIONS_MAX * OPTIONS_MAX /* 81 */] = {
 //		N	E	S	W	out , 	options (favour anti-clockwise move)
-	{	BLOCK,	BLOCK,	BLOCK,	BLOCK,	'.' ,	"" }, // Unreachable
-	{	PIPE,	BLOCK,	BLOCK,	BLOCK,	'.' ,	"" }, // Not sure r .
-	{	OPEN,	BLOCK,	BLOCK,	BLOCK,	'.' ,	"" },
+	{ /*	BLOCK,	BLOCK,	BLOCK,	BLOCK, */	DOT ,	"" }, // Unreachable
+	{ /*	PIPE,	BLOCK,	BLOCK,	BLOCK, */	DOT ,	"" }, // Not sure r .
+	{ /*	OPEN,	BLOCK,	BLOCK,	BLOCK, */	DOT ,	"" },
 
-	{	BLOCK,	PIPE,	BLOCK,	BLOCK,	'.' ,	"" }, // . (it's a dead end, does not connect with 2 others 
-	{	PIPE,	PIPE,	BLOCK,	BLOCK,	'L' ,	"L" },
-	{	OPEN,	PIPE,	BLOCK,	BLOCK,	'L' ,	"L" },
+	{ /*	BLOCK,	PIPE,	BLOCK,	BLOCK, */	DOT ,	"" }, // . (it's a dead end, does not connect with 2 others 
+	{ /*	PIPE,	PIPE,	BLOCK,	BLOCK, */	ELL ,	"L" },
+	{ /*	OPEN,	PIPE,	BLOCK,	BLOCK, */	ELL ,	"L" },
 
-	{	BLOCK,	OPEN,	BLOCK,	BLOCK,	'.' ,	"" }, // It's a dead end
-	{	PIPE,	OPEN,	BLOCK,	BLOCK,	'L' ,	"L" },
-	{	OPEN,	OPEN,	BLOCK,	BLOCK,	'L' ,	"L" },
+	{ /*	BLOCK,	OPEN,	BLOCK,	BLOCK, */	DOT ,	"" }, // It's a dead end
+	{ /*	PIPE,	OPEN,	BLOCK,	BLOCK, */	ELL ,	"L" },
+	{ /*	OPEN,	OPEN,	BLOCK,	BLOCK, */	ELL ,	"L" },
 
-	{	BLOCK,	BLOCK,	PIPE,	BLOCK,	'.' ,	"" }, // It's a dead end)
-	{	PIPE,	BLOCK,	PIPE,	BLOCK,	'|' ,	"|" },
-	{	OPEN,	BLOCK,	PIPE,	BLOCK,	'|' ,	"|" }, // Creates a hole during expansion, but is valid during matching
+	{ /*	BLOCK,	BLOCK,	PIPE,	BLOCK, */	DOT ,	"" }, // It's a dead end)
+	{ /*	PIPE,	BLOCK,	PIPE,	BLOCK, */	VERT ,	"|" },
+	{ /*	OPEN,	BLOCK,	PIPE,	BLOCK, */	VERT ,	"|" }, // Creates a hole during expansion, but is valid during matching
 
-	{	BLOCK,	PIPE,	PIPE,	BLOCK,	'F' ,	"F" },
-	{	PIPE,	PIPE,	PIPE,	BLOCK,	'.' ,	"" }, // No T allowed
-	{	OPEN,	PIPE,	PIPE,	BLOCK,	'F' ,	"F" },
+	{ /*	BLOCK,	PIPE,	PIPE,	BLOCK, */	EFF ,	"F" },
+	{ /*	PIPE,	PIPE,	PIPE,	BLOCK, */	DOT ,	"" }, // No T allowed
+	{ /*	OPEN,	PIPE,	PIPE,	BLOCK, */	EFF ,	"F" },
 
-	{	BLOCK,	OPEN,	PIPE,	BLOCK,	'F' ,	"F" },
-	{	PIPE,	OPEN,	PIPE,	BLOCK,	'|' ,	"|" },
-	{	OPEN,	OPEN,	PIPE,	BLOCK,	'.' ,	"|F" },
+	{ /*	BLOCK,	OPEN,	PIPE,	BLOCK, */	EFF ,	"F" },
+	{ /*	PIPE,	OPEN,	PIPE,	BLOCK, */	VERT ,	"|" },
+	{ /*	OPEN,	OPEN,	PIPE,	BLOCK, */	DOT ,	"|F" },
 
-	{	BLOCK,	BLOCK,	OPEN,	BLOCK,	'.' ,	"" }, // It's a dead end
-	{	PIPE,	BLOCK,	OPEN,	BLOCK,	'|' ,	"|" }, // Creates a hole during expansion, but is valid during matching
-	{	OPEN,	BLOCK,	OPEN,	BLOCK,	'|' ,	"|" }, // Initiating a pipe, because there must be a pipe
+	{ /*	BLOCK,	BLOCK,	OPEN,	BLOCK, */	DOT ,	"" }, // It's a dead end
+	{ /*	PIPE,	BLOCK,	OPEN,	BLOCK, */	VERT ,	"|" }, // Creates a hole during expansion, but is valid during matching
+	{ /*	OPEN,	BLOCK,	OPEN,	BLOCK, */	VERT ,	"|" }, // Initiating a pipe, because there must be a pipe
 
-	{	BLOCK,	PIPE,	OPEN,	BLOCK,	'F' ,	"F" },
-	{	PIPE,	PIPE,	OPEN,	BLOCK,	'L' ,	"L" },
-	{	OPEN,	PIPE,	OPEN,	BLOCK,	'.' ,	"LF" },
+	{ /*	BLOCK,	PIPE,	OPEN,	BLOCK, */	EFF ,	"F" },
+	{ /*	PIPE,	PIPE,	OPEN,	BLOCK, */	ELL ,	"L" },
+	{ /*	OPEN,	PIPE,	OPEN,	BLOCK, */	DOT ,	"LF" },
 
-	{	BLOCK,	OPEN,	OPEN,	BLOCK,	'F' ,	"F" }, 
-	{	PIPE,	OPEN,	OPEN,	BLOCK,	'.' ,	"L|" },
-	{	OPEN,	OPEN,	OPEN,	BLOCK,	'.' ,	"|LF" } ,
+	{ /*	BLOCK,	OPEN,	OPEN,	BLOCK, */	EFF ,	"F" }, 
+	{ /*	PIPE,	OPEN,	OPEN,	BLOCK, */	DOT ,	"L|" },
+	{ /*	OPEN,	OPEN,	OPEN,	BLOCK, */	DOT ,	"|LF" } ,
 
-//		N	E	S	W	out	options
-	{	BLOCK,	BLOCK,	BLOCK,	PIPE,	'.' ,	"" }, // It's a dead end
-	{	PIPE,	BLOCK,	BLOCK,	PIPE,	'J' ,	"J" },
-	{	OPEN,	BLOCK,	BLOCK,	PIPE,	'J' ,	"J" },
+	{ /*	BLOCK,	BLOCK,	BLOCK,	PIPE, */	DOT ,	"" }, // It's a dead end
+	{ /*	PIPE,	BLOCK,	BLOCK,	PIPE, */	JEY ,	"J" },
+	{ /*	OPEN,	BLOCK,	BLOCK,	PIPE, */	JEY ,	"J" },
 
-	{	BLOCK,	PIPE,	BLOCK,	PIPE,	'-' ,	"-" },
-	{	PIPE,	PIPE,	BLOCK,	PIPE,	'.' ,	"" }, // T not allowed
-	{	OPEN,	PIPE,	BLOCK,	PIPE,	'-' ,	"-" },
+	{ /*	BLOCK,	PIPE,	BLOCK,	PIPE, */	HOR ,	"-" },
+	{ /*	PIPE,	PIPE,	BLOCK,	PIPE, */	DOT ,	"" }, // T not allowed
+	{ /*	OPEN,	PIPE,	BLOCK,	PIPE, */	HOR ,	"-" },
 
-	{	BLOCK,	OPEN,	BLOCK,	PIPE,	'-' ,	"-" }, // Createsa how during expansion, but is valid during matching
-	{	PIPE,	OPEN,	BLOCK,	PIPE,	'J' ,	"J" },
-	{	OPEN,	OPEN,	BLOCK,	PIPE,	'.' ,	"J-" },
+	{ /*	BLOCK,	OPEN,	BLOCK,	PIPE, */	HOR ,	"-" }, // Createsa how during expansion, but is valid during matching
+	{ /*	PIPE,	OPEN,	BLOCK,	PIPE, */	JEY ,	"J" },
+	{ /*	OPEN,	OPEN,	BLOCK,	PIPE, */	DOT ,	"J-" },
 
-	{	BLOCK,	BLOCK,	PIPE,	PIPE,	'7' ,	"7" },
-	{	PIPE,	BLOCK,	PIPE,	PIPE,	'.' ,	"" }, // T not allowed
-	{	OPEN,	BLOCK,	PIPE,	PIPE,	'7' ,	"7" },
+	{ /*	BLOCK,	BLOCK,	PIPE,	PIPE, */	SEVEN ,	"7" },
+	{ /*	PIPE,	BLOCK,	PIPE,	PIPE, */	DOT ,	"" }, // T not allowed
+	{ /*	OPEN,	BLOCK,	PIPE,	PIPE, */	SEVEN ,	"7" },
 
-	{	BLOCK,	PIPE,	PIPE,	PIPE,	'.' ,	"" }, // T not allowed
-	{	PIPE,	PIPE,	PIPE,	PIPE,	'.' ,	"" }, // X not allowed
-	{	OPEN,	PIPE,	PIPE,	PIPE,	'.' ,	"" }, // T not allowed
+	{ /*	BLOCK,	PIPE,	PIPE,	PIPE, */	DOT ,	"" }, // T not allowed
+	{ /*	PIPE,	PIPE,	PIPE,	PIPE, */	DOT ,	"" }, // X not allowed
+	{ /*	OPEN,	PIPE,	PIPE,	PIPE, */	DOT ,	"" }, // T not allowed
 
-	{	BLOCK,	OPEN,	PIPE,	PIPE,	'7' ,	"7" }, 
-	{	PIPE,	OPEN,	PIPE,	PIPE,	'.' ,	"" }, // T not allowed
-	{	OPEN,	OPEN,	PIPE,	PIPE,	'7' ,	"7" },
+	{ /*	BLOCK,	OPEN,	PIPE,	PIPE, */	SEVEN ,	"7" }, 
+	{ /*	PIPE,	OPEN,	PIPE,	PIPE, */	DOT ,	"" }, // T not allowed
+	{ /*	OPEN,	OPEN,	PIPE,	PIPE, */	SEVEN ,	"7" },
 
-	{	BLOCK,	BLOCK,	OPEN,	PIPE,	'7' ,	"7" },
-	{	PIPE,	BLOCK,	OPEN,	PIPE,	'J' ,	"J" },
-	{	OPEN,	BLOCK,	OPEN,	PIPE,	'.' ,	"J7" },
+	{ /*	BLOCK,	BLOCK,	OPEN,	PIPE, */	SEVEN ,	"7" },
+	{ /*	PIPE,	BLOCK,	OPEN,	PIPE, */	JEY ,	"J" },
+	{ /*	OPEN,	BLOCK,	OPEN,	PIPE, */	DOT ,	"J7" },
 
-	{	BLOCK,	PIPE,	OPEN,	PIPE,	'-' ,	"-" },
-	{	PIPE,	PIPE,	OPEN,	PIPE,	'.' ,	"" }, // T not allowed
-	{	OPEN,	PIPE,	OPEN,	PIPE,	'-' ,	"-" },
+	{ /*	BLOCK,	PIPE,	OPEN,	PIPE, */	HOR ,	"-" },
+	{ /*	PIPE,	PIPE,	OPEN,	PIPE, */	DOT ,	"" }, // T not allowed
+	{ /*	OPEN,	PIPE,	OPEN,	PIPE, */	HOR ,	"-" },
 
-	{	BLOCK,	OPEN,	OPEN,	PIPE,	'.' ,	"-7" },
-	{	PIPE,	OPEN,	OPEN,	PIPE,	'J' ,	"J" },
-	{	OPEN,	OPEN,	OPEN,	PIPE,	'.' ,	"J-7" },
+	{ /*	BLOCK,	OPEN,	OPEN,	PIPE, */	DOT ,	"-7" },
+	{ /*	PIPE,	OPEN,	OPEN,	PIPE, */	JEY ,	"J" },
+	{ /*	OPEN,	OPEN,	OPEN,	PIPE, */	DOT ,	"J-7" },
 
-//		N	E	S	W	out	options
-	{	BLOCK,	BLOCK,	BLOCK,	OPEN,	'.' ,	"" }, // Dead end
-	{	PIPE,	BLOCK,	BLOCK,	OPEN,	'J' ,	"J" }, // 
-	{	OPEN,	BLOCK,	BLOCK,	OPEN,	'J' ,	"J" },
+	{ /*	BLOCK,	BLOCK,	BLOCK,	OPEN, */	DOT ,	"" }, // Dead end
+	{ /*	PIPE,	BLOCK,	BLOCK,	OPEN, */	JEY ,	"J" }, // 
+	{ /*	OPEN,	BLOCK,	BLOCK,	OPEN, */	JEY ,	"J" },
 
-	{	BLOCK,	PIPE,	BLOCK,	OPEN,	'-' ,	"-"}, // valid during matching, but not valid during expansion
-	{	PIPE,	PIPE,	BLOCK,	OPEN,	'L' ,	"L"},
-	{	OPEN,	PIPE,	BLOCK,	OPEN,	'.' ,	"-L" },
+	{ /*	BLOCK,	PIPE,	BLOCK,	OPEN, */	HOR ,	"-"}, // valid during matching, but not valid during expansion
+	{ /*	PIPE,	PIPE,	BLOCK,	OPEN, */	ELL ,	"L"},
+	{ /*	OPEN,	PIPE,	BLOCK,	OPEN, */	DOT ,	"-L" },
 
-	{	BLOCK,	OPEN,	BLOCK,	OPEN,	'-' ,	"-" },
-	{	PIPE,	OPEN,	BLOCK,	OPEN,	'.' ,	"JL" },
-	{	OPEN,	OPEN,	BLOCK,	OPEN,	'.' ,	"LJ-" },  // Not reached
+	{ /*	BLOCK,	OPEN,	BLOCK,	OPEN, */	HOR ,	"-" },
+	{ /*	PIPE,	OPEN,	BLOCK,	OPEN, */	DOT ,	"JL" },
+	{ /*	OPEN,	OPEN,	BLOCK,	OPEN, */	DOT ,	"LJ-" },  // Not reached
 
-	{	BLOCK,	BLOCK,	PIPE,	OPEN,	'7' ,	"7" },
-	{	PIPE,	BLOCK,	PIPE,	OPEN,	'|' ,	"|" },
-	{	OPEN,	BLOCK,	PIPE,	OPEN,	'.' ,	"7|" },
+	{ /*	BLOCK,	BLOCK,	PIPE,	OPEN, */	SEVEN ,	"7" },
+	{ /*	PIPE,	BLOCK,	PIPE,	OPEN, */	VERT ,	"|" },
+	{ /*	OPEN,	BLOCK,	PIPE,	OPEN, */	DOT ,	"7|" },
 
-	{	BLOCK,	PIPE,	PIPE,	OPEN,	'F' ,	"F" },
-	{	PIPE,	PIPE,	PIPE,	OPEN,	'.' ,	"" }, // T not allowed
-	{	OPEN,	PIPE,	PIPE,	OPEN,	'F' ,	"F" },
+	{ /*	BLOCK,	PIPE,	PIPE,	OPEN, */	EFF ,	"F" },
+	{ /*	PIPE,	PIPE,	PIPE,	OPEN, */	DOT ,	"" }, // T not allowed
+	{ /*	OPEN,	PIPE,	PIPE,	OPEN, */	EFF ,	"F" },
 
-	{	BLOCK,	OPEN,	PIPE,	OPEN,	'.' ,	"7F" },
-	{	PIPE,	OPEN,	PIPE,	OPEN,	'|' ,	"|" },
-	{	OPEN,	OPEN,	PIPE,	OPEN,	'.' ,	"7|F" },
+	{ /*	BLOCK,	OPEN,	PIPE,	OPEN, */	DOT ,	"7F" },
+	{ /*	PIPE,	OPEN,	PIPE,	OPEN, */	VERT ,	"|" },
+	{ /*	OPEN,	OPEN,	PIPE,	OPEN, */	DOT ,	"7|F" },
 
-	{	BLOCK,	BLOCK,	OPEN,	OPEN,	'7' ,	"7" },
-	{	PIPE,	BLOCK,	OPEN,	OPEN,	'.' ,	"|J" },
-	{	OPEN,	BLOCK,	OPEN,	OPEN,	'.' ,	"|J7" },  // Not reached
+	{ /*	BLOCK,	BLOCK,	OPEN,	OPEN, */	SEVEN ,	"7" },
+	{ /*	PIPE,	BLOCK,	OPEN,	OPEN, */	DOT ,	"|J" },
+	{ /*	OPEN,	BLOCK,	OPEN,	OPEN, */	DOT ,	"|J7" },  // Not reached
 
-	{	BLOCK,	PIPE,	OPEN,	OPEN,	'.' ,	"F-" },
-	{	PIPE,	PIPE,	OPEN,	OPEN,	'L' ,	"L"},
-	{	OPEN,	PIPE,	OPEN,	OPEN,	'.' ,	"F-L" },
+	{ /*	BLOCK,	PIPE,	OPEN,	OPEN, */	DOT ,	"F-" },
+	{ /*	PIPE,	PIPE,	OPEN,	OPEN, */	ELL ,	"L"},
+	{ /*	OPEN,	PIPE,	OPEN,	OPEN, */	DOT ,	"F-L" },
 
-	{	BLOCK,	OPEN,	OPEN,	OPEN,	'.' ,	"-F7"},  // Not reached
-	{	PIPE,	OPEN,	OPEN,	OPEN,	'.' ,	"L|J" },
-	{	OPEN,	OPEN,	OPEN,	OPEN,	'.' ,	"FJ7L-|"}  // Not reached
+	{ /*	BLOCK,	OPEN,	OPEN,	OPEN, */	DOT ,	"-F7"},  // Not reached
+	{ /*	PIPE,	OPEN,	OPEN,	OPEN, */	DOT ,	"L|J" },
+	{ /*	OPEN,	OPEN,	OPEN,	OPEN, */	DOT ,	"FJ7L-|"}  // Not reached
 };
 
 
@@ -267,14 +291,14 @@ int blockpipeopenmap[MAX_DIR][POS_MAX] = {
 int getindex(char c)
 {
 	switch(c) {
-		case 'F': return POS_F;
-		case '7': return POS_7;
-		case 'L': return POS_L;
-		case 'J': return POS_J;
-		case '.': return POS_DOT;
-		case '#': return POS_HASH;
-		case '-': return POS_MIN;
-		case '|': return POS_PIPE;
+		case EFF: return POS_F;
+		case SEVEN: return POS_7;
+		case ELL: return POS_L;
+		case JEY: return POS_J;
+		case DOT: return POS_DOT;
+		case HASH: return POS_HASH;
+		case HOR: return POS_MIN;
+		case VERT: return POS_PIPE;
 		default: error ("Cannot map character %c\n", c); return -1;
 	}
 }
@@ -325,15 +349,15 @@ struct state pop()
 // given the inbound direction
 struct direction followpipe(struct pos current, struct direction dir)
 {
-	switch (getindex(mappos(current))) {
-		case POS_F:    if (samedirection(dir, DIR_NORTH)) return DIR_EAST ; else return DIR_SOUTH;
- 		case POS_7:    if (samedirection(dir, DIR_NORTH)) return DIR_WEST ; else return DIR_SOUTH;
- 		case POS_L:    if (samedirection(dir, DIR_SOUTH)) return DIR_EAST ; else return DIR_NORTH;
- 		case POS_J:    if (samedirection(dir, DIR_SOUTH)) return DIR_WEST ; else return DIR_NORTH;
- 		case POS_DOT:  return dir;
- 		case POS_HASH: error ("Cannot find direction on #\n"); break;
- 		case POS_MIN:  return dir;
- 		case POS_PIPE: return dir;
+	switch (mappos(current)) {
+		case EFF: if (samedirection(dir, DIR_NORTH)) return DIR_EAST ; else return DIR_SOUTH;
+ 		case SEVEN: if (samedirection(dir, DIR_NORTH)) return DIR_WEST ; else return DIR_SOUTH;
+ 		case ELL: if (samedirection(dir, DIR_SOUTH)) return DIR_EAST ; else return DIR_NORTH;
+ 		case JEY: if (samedirection(dir, DIR_SOUTH)) return DIR_WEST ; else return DIR_NORTH;
+ 		case DOT: return dir;
+ 		case HASH: error ("Cannot find direction on #\n"); break;
+ 		case HOR: return dir;
+ 		case VERT: return dir;
 		default: error ("Unexpected code on position %zu, %zu\n", current.row, current.col); 
 	}
 	// Just to keep the compiler silent. error() does not return..
@@ -387,9 +411,9 @@ struct foundchainlist* findpath(struct pos startpos, struct direction direction)
 
 	do {
 
-		// When arriving at a '.' or when the current state is exploring a list of possible next
+		// When arriving at a DOT or when the current state is exploring a list of possible next
 		// pipe codes
-		if (state.pipecode == '.' || state.nextpipecode) {
+		if (state.pipecode == DOT || state.nextpipecode) {
 			if (state.nextpipecode == NULL) {
 				// We have have not explored from this position before
 				// so let's explore with the first option
@@ -399,14 +423,14 @@ struct foundchainlist* findpath(struct pos startpos, struct direction direction)
 			}
 			if (*state.nextpipecode == '\0') {
 				// We've reached all options and gotten nowhere, popback
-				// Restore map with original value (possibly a '.')
+				// Restore map with original value (possibly a DOT)
 				setmappos(state.pos, state.pipecode);
 
 				// backtrack
 				state = pop();
 			}
 			else {
-				// Replace '.' with a code from the possibilities
+				// Replace DOT with a code from the possibilities
 				setmappos(state.pos, *state.nextpipecode);
 				state.nextpipecode++;
 
@@ -431,14 +455,25 @@ struct foundchainlist* findpath(struct pos startpos, struct direction direction)
 			struct chainlist* endchainlist = findinchainlist(state.pos);
 
 			// Option cannot connect to start and end of the same chainlist --> Ignore this option
-			if (startchainlist != endchainlist) {
+			// CLAUDE: Exception: the last remaining chain must connect to itself to close the loop
+			//if (startchainlist != endchainlist) {
+			if (startchainlist != endchainlist || chainlist->next == NULL) {
 				struct foundchainlist* newfoundchainlist = malloc (sizeof *newfoundchainlist);
-				newfoundchainlist->ends[0] = startpos;
-				newfoundchainlist->ends[1] = state.pos;
+				if (!newfoundchainlist) error ("Out of memory\n");
+
+				newfoundchainlist->end = state.pos;
+
+				// CLAUDE ADDITION FOR DEALING WITH CHAINS OF ONE CELL
+				// A chain of one cell has both ends on the same position, so compare the direction too
+				struct direction inbound = statestack[statestack_top - 1].direction;
+				newfoundchainlist->endindex =
+					samepos(endchainlist->ends[0].pos, state.pos) &&
+					samedirection(endchainlist->ends[0].direction, negdir(inbound)) ? 0 : 1;
 
 				// Find the associated chains...
-				newfoundchainlist->chainlist[0] = startchainlist;
-				newfoundchainlist->chainlist[1] = endchainlist;
+				newfoundchainlist->chainlist = endchainlist;
+
+				if (statestack_top >= PATHLENGTH_MAX - 1) error ("Path too long\n");
 
 				// Remember which fields where used to find this chain.
 				newfoundchainlist->points_count = statestack_top + 1;
@@ -468,75 +503,37 @@ struct foundchainlist* findpath(struct pos startpos, struct direction direction)
 }
 
 
-// Return the inbound direction of a pipe
-struct direction getpipedirection(struct pos current)
-{
-	switch (getindex(mappos(current))) {
-		case POS_F:    
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_EAST;
-			if (mappos(adddir(current, DIR_EAST )) == '.')  return DIR_SOUTH;
-			break;
- 		case POS_7:
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_WEST;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_SOUTH;
-			break;
- 		case POS_L:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_EAST;
-			if (mappos(adddir(current, DIR_EAST )) == '.') return DIR_NORTH;
-			break;
- 		case POS_J:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_WEST;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_NORTH;
-			break;
- 		case POS_DOT:
-			break;
- 		case POS_HASH:
-			break;
- 		case POS_MIN:
-			if (mappos(adddir(current, DIR_EAST )) == '.') return DIR_WEST;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_EAST;
-			break;
- 		case POS_PIPE:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_SOUTH;
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_NORTH;
-			break;
-		default: error ("Unexpected code on position %zu, %zu\n", current.row, current.col); 
-	}
-	// We know 0,0 is never a . field, so we can use this as a not-found indicator in this function
-	error ("Asking for neighbourdot for non-pipe field\n");
-	return DIR_NORTH;
-}
 // Return the outbound direction of a pipe
 struct direction getoutboundpipedirection(struct pos current)
 {
-	switch (getindex(mappos(current))) {
-		case POS_F:    
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_SOUTH;
-			if (mappos(adddir(current, DIR_EAST )) == '.')  return DIR_EAST;
+	switch (mappos(current)) {
+		case EFF:    
+			if (mappos(adddir(current, DIR_SOUTH)) == DOT) return DIR_SOUTH;
+			if (mappos(adddir(current, DIR_EAST )) == DOT)  return DIR_EAST;
 			break;
- 		case POS_7:
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_SOUTH;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_WEST;
+ 		case SEVEN:
+			if (mappos(adddir(current, DIR_SOUTH)) == DOT) return DIR_SOUTH;
+			if (mappos(adddir(current, DIR_WEST )) == DOT) return DIR_WEST;
 			break;
- 		case POS_L:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_NORTH;
-			if (mappos(adddir(current, DIR_EAST )) == '.') return DIR_EAST;
+ 		case ELL:
+			if (mappos(adddir(current, DIR_NORTH)) == DOT) return DIR_NORTH;
+			if (mappos(adddir(current, DIR_EAST )) == DOT) return DIR_EAST;
 			break;
- 		case POS_J:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_NORTH;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_WEST;
+ 		case JEY:
+			if (mappos(adddir(current, DIR_NORTH)) == DOT) return DIR_NORTH;
+			if (mappos(adddir(current, DIR_WEST )) == DOT) return DIR_WEST;
 			break;
- 		case POS_DOT:
+ 		case DOT:
 			break;
- 		case POS_HASH:
+ 		case HASH:
 			break;
- 		case POS_MIN:
-			if (mappos(adddir(current, DIR_EAST )) == '.') return DIR_EAST;
-			if (mappos(adddir(current, DIR_WEST )) == '.') return DIR_WEST;
+ 		case HOR:
+			if (mappos(adddir(current, DIR_EAST )) == DOT) return DIR_EAST;
+			if (mappos(adddir(current, DIR_WEST )) == DOT) return DIR_WEST;
 			break;
- 		case POS_PIPE:
-			if (mappos(adddir(current, DIR_NORTH)) == '.') return DIR_NORTH;
-			if (mappos(adddir(current, DIR_SOUTH)) == '.') return DIR_SOUTH;
+ 		case VERT:
+			if (mappos(adddir(current, DIR_NORTH)) == DOT) return DIR_NORTH;
+			if (mappos(adddir(current, DIR_SOUTH)) == DOT) return DIR_SOUTH;
 			break;
 		default: error ("Unexpected code on position %zu, %zu\n", current.row, current.col); 
 	}
@@ -547,18 +544,18 @@ struct direction getoutboundpipedirection(struct pos current)
 
 // Because of the setup, we know that line ends don't leave the grid. So we don't validate the boundaries
 // Returns 1 when the position row, col is the start of a pipe: at
-// the exit-points of a pipe must be a '.'
+// the exit-points of a pipe must be a DOT
 int isend(struct pos pos)
 {
-	switch (getindex(mappos(pos))) {
-		case POS_F:    return mappos(adddir(pos, DIR_EAST )) == '.' || mappos(adddir(pos, DIR_SOUTH)) == '.';
- 		case POS_7:    return mappos(adddir(pos, DIR_WEST )) == '.' || mappos(adddir(pos, DIR_SOUTH)) == '.';
- 		case POS_L:    return mappos(adddir(pos, DIR_EAST )) == '.' || mappos(adddir(pos, DIR_NORTH)) == '.';
- 		case POS_J:    return mappos(adddir(pos, DIR_WEST )) == '.' || mappos(adddir(pos, DIR_NORTH)) == '.';
- 		case POS_DOT:  return 0;
- 		case POS_HASH: return 0;
- 		case POS_MIN:  return mappos(adddir(pos, DIR_EAST )) == '.' || mappos(adddir(pos, DIR_WEST )) == '.';
- 		case POS_PIPE: return mappos(adddir(pos, DIR_NORTH)) == '.' || mappos(adddir(pos, DIR_SOUTH)) == '.';
+	switch (mappos(pos)) {
+		case EFF: return mappos(adddir(pos, DIR_EAST )) == DOT || mappos(adddir(pos, DIR_SOUTH)) == DOT;
+ 		case SEVEN: return mappos(adddir(pos, DIR_WEST )) == DOT || mappos(adddir(pos, DIR_SOUTH)) == DOT;
+ 		case ELL: return mappos(adddir(pos, DIR_EAST )) == DOT || mappos(adddir(pos, DIR_NORTH)) == DOT;
+ 		case JEY: return mappos(adddir(pos, DIR_WEST )) == DOT || mappos(adddir(pos, DIR_NORTH)) == DOT;
+ 		case DOT: return 0;
+ 		case HASH: return 0;
+ 		case HOR: return mappos(adddir(pos, DIR_EAST )) == DOT || mappos(adddir(pos, DIR_WEST )) == DOT;
+ 		case VERT: return mappos(adddir(pos, DIR_NORTH)) == DOT || mappos(adddir(pos, DIR_SOUTH)) == DOT;
 		default: error ("Unexpected code on position %zu, %zu\n", pos.row, pos.col); return 0;
 	}
 }
@@ -584,6 +581,7 @@ void populatechains()
 
 			// Setup a new chain of pipe elements
 			struct chainlist* newchainlist = malloc(sizeof *newchainlist);
+			if (!newchainlist) error ("Out of memory\n");
 
 			// Set the start point
 			newchainlist->ends[0].direction = initoutbounddir;
@@ -598,7 +596,7 @@ void populatechains()
 			// We need to keep the previous position, this will become the last position
 			// that has a pipe (the pos position will be in open space (a .)
 			struct pos previouspos = pos;
-			while (mappos(pos) != '.') {
+			while (mappos(pos) != DOT) {
 			
 				previouspos = pos;
 				pos = adddir(pos, dir);
@@ -642,30 +640,6 @@ int overlapswithall (struct foundchainlist * singlechain, struct foundchainlist*
 		if (!overlaps(singlechain, otherchains))
 			return 0;
 	return 1;
-}
-
-// Returns 1 when at least one chain has a list of foundchainlist where all 
-// foundchainlist have one point in common with single chain
-// Exclude the end where singlechain is in
-int overlapswithallboard (struct foundchainlist * singlechain)
-{
-	for (struct chainlist* cl = chainlist; cl; cl = cl->next) {
-		for (int i = 0; i < 2; i++) {
-			int is_it_me = 0;
-			for (struct foundchainlist *fcl = cl->ends[i].foundchainlist; fcl ; fcl = fcl->next ) {
-				if (fcl == singlechain) {
-					// the singlechain is in the cl->ends[i].foundchainlist ,
-					// But that's a useless chain to investigate --> skip
-					is_it_me = 1;
-					break;
-				}
-			}
-			if (!is_it_me && overlapswithall(singlechain, cl->ends[i].foundchainlist)) {
-				return 1;
-			}
-		}
-	}
-	return 0;
 }
 
 // Check all chainlists and for overlaps in the foundchainlist
@@ -716,21 +690,35 @@ int paintallmandatory()
 
 #define DSF_STACK_MAX 100
 struct chainlist* dsf_stack[DSF_STACK_MAX];
+struct foundchainlist* dsf_chosen[DSF_STACK_MAX]; // Path chosen to leave dsf_stack[i]
 size_t dsf_stack_top = 0;
 
+// CLAUDE addition: this test was missing
+// Returns 1 when fcl crosses one of the first count chosen paths
+int overlapschosen(struct foundchainlist* fcl, size_t count)
+{
+	for (size_t i = 0; i < count; i++)
+		if (overlaps(fcl, dsf_chosen[i])) return 1;
+	return 0;
+}
+
+
+// Number of open cells filled by the chosen paths (start and end are existing pipes)
+size_t countchosencells()
+{
+	size_t count = 0;
+	for (size_t i = 0; i < dsf_stack_top; i++) count += dsf_chosen[i]->points_count - 2;
+	return count;
+}
+
 // Simple recursive depth-first search
-int dsf(struct chainlist* dsf_chainlist, struct pos entrypos)
+int dsf(struct chainlist* dsf_chainlist, int entryindex)
 {
 
 	if (dsf_chainlist == chainlist && dsf_stack_top > 0) {
-		// We've gone full circle! but did we visit all chainlist elements? Let
-		if (dsf_stack_top == countchainlist()) {
-printf ("Round found!\n");
-			return 1;
-		}
-printf ("Not all connected!\n");
-		return 0;
-		
+		// We've gone full circle! but did we visit all chainlist elements? Let check
+		// CLAUDE: include check to see that all paths also fill all open cells
+		return entryindex == 0 && dsf_stack_top == countchainlist() && countchosencells() == countdotsinmap();
 	}
 
 	// Looping, but not to chainlist!
@@ -741,9 +729,20 @@ printf ("Not all connected!\n");
 
 	if (dsf_stack_top == DSF_STACK_MAX) error ("DSF: stack overflow\n");
 	dsf_stack[dsf_stack_top++] = dsf_chainlist;
-	struct foundchainlist* fcl = samepos(dsf_chainlist->ends[0].pos, entrypos) ? dsf_chainlist->ends[1].foundchainlist : dsf_chainlist->ends[0].foundchainlist;
+
+	// CLAUDE SOLUTION that solves single element chains, where the entrypos does not decide if it
+	// should use ends[1] or ends[0], because the begin and end position are identical in that scenario
+	// struct foundchainlist* fcl = samepos(dsf_chainlist->ends[0].pos, entrypos) ? dsf_chainlist->ends[1].foundchainlist : dsf_chainlist->ends[0].foundchainlist;
+	struct foundchainlist* fcl = dsf_chainlist->ends[1 - entryindex].foundchainlist;
+
 	while (fcl) {
-		if (dsf(fcl->chainlist[1], fcl->ends[1])) {
+		// CLAUDE: additional test: if the selected fcl overlaps with previous selected, then
+		// this is not a valid selection. In order to make the overlapchosen function work,
+		// the fcl must also be put to the stack.
+
+		// if (dsf(fcl->chainlist, fcl->end)) {
+		dsf_chosen[dsf_stack_top - 1] = fcl;
+		if (!overlapschosen(fcl, dsf_stack_top - 1) && dsf(fcl->chainlist, fcl->endindex)) {
 			paintfoundchainlist(fcl);
 			if (dsf_stack_top == 0) error ("DSF: stack underflow (1)\n");
 			dsf_stack_top--;
@@ -765,7 +764,7 @@ void fillusingtemplates()
 		for (size_t row = 0; row < map_maxrows; row++) {
 			for (size_t col = 0; col < map_maxcols; col++) {
 				char out = evalpos((struct pos) {row, col})->out;
-				if (mappos((struct pos) { row, col }) != '#' && out != '.' && out != mappos((struct pos) { row, col}))  {
+				if (mappos((struct pos) { row, col }) != HASH && out != DOT && out != mappos((struct pos) { row, col}))  {
 					setmappos((struct pos ) { row, col }, out);
 					updates = 1;
 				}
@@ -790,15 +789,6 @@ void freestructures()
 		free(delcl);
 	}
 }
-size_t countdotsinmap()
-{
-	size_t counter = 0;
-	for (size_t row = 0; row < map_maxrows; row++)
-		for (size_t col = 0; col < map_maxcols; col++)
-			counter += mappos((struct pos) {row, col}) == '.';
-	return counter;
-}
-
 unsigned long calctotalcost()
 {
 	unsigned long totalcost = 0;
@@ -821,6 +811,10 @@ int main()
 	int loopcount = 0;
 	while(countdotsinmap() && loopcount++ < 20) {
 		fillusingtemplates();
+	
+		// Claude found this: when this fill populates all remaining stuff, then
+		// there will be no chainlists
+		if (!countdotsinmap()) break;
 
 		// Populate all known chains so far
 		populatechains();
@@ -835,15 +829,20 @@ int main()
 				cl->ends[i].foundchainlist = findpath(cl->ends[i].pos, cl->ends[i].direction);
 		}
 
-		removealloverlaps();
+		// CLAUDE With one chain left, both ends share the same paths, so all would be removed
+		// removealloverlaps();
+		if (chainlist && chainlist->next)
+			removealloverlaps();
 
 		// This fills all paths that are known, because there are no alternatives
 		// Returns 0 when no known paths in the set
-		if (!paintallmandatory()) {
+		//if (!paintallmandatory()) {
+		// CLAUDE correction --> if there is no chainlist , we shouldn't go here.
+		if (chainlist && !paintallmandatory()) {
 
 			// When there are no known paths left, a depth first search
 			// Will eliminate the remainder
-			dsf(chainlist, chainlist->ends[0].pos);
+			dsf(chainlist, 0);
 		}
 
 		// Note that no attempt has been made to fix the chainlist and foundchainlist administration
@@ -855,6 +854,10 @@ int main()
 	}
 
 	printf ("Total cost complete = %lu\n", calctotalcost());
+
+	for (size_t row = 0; row < map_maxrows; row++)
+		free(map[row]);
+	free(map);
 		
 	return 0;
 }
